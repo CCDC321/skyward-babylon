@@ -243,6 +243,7 @@ fn picked<const N: usize>(kept: &[String], all: &[&str; N]) -> [bool; N] {
 }
 
 /// What the settings file held as the recovery started.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum Kept {
     Settings(Settings),
