@@ -16,11 +16,19 @@
 ### 使用与切屏
 
 ```bash
-# 外屏（cover）切内屏（inner）
-adb shell 'mount -o remount,rw /metadata && sed -i "s/\"screen\":\"cover\"/\"screen\":\"inner\"/" /metadata/skyward/settings.json && setprop ctl.restart recovery'
+# 进入 root shell 后执行：外屏（cover）切内屏（inner）
+adb shell
+mount -o remount,rw /metadata
+sed -i 's/"screen": "cover"/"screen": "inner"/' /metadata/skyward/settings.json
+setprop ctl.restart recovery
+```
 
-# 内屏切回外屏
-adb shell 'mount -o remount,rw /metadata && sed -i "s/\"screen\":\"inner\"/\"screen\":\"cover\"/" /metadata/skyward/settings.json && setprop ctl.restart recovery'
+```bash
+# 进入 root shell 后执行：内屏（inner）切回外屏（cover）
+adb shell
+mount -o remount,rw /metadata
+sed -i 's/"screen": "inner"/"screen": "cover"/' /metadata/skyward/settings.json
+setprop ctl.restart recovery
 ```
 
 > 如果之前已经用旧版 Skyward 启动过，`/metadata/skyward/settings.json` 可能保存了旧默认值 `"screen": "inner"`，删除该文件或改成 `"cover"` 后重启 recovery 即可恢复外屏默认。
