@@ -1364,10 +1364,14 @@ pub fn run(
     // Which panel to show is a setting, read before the panel is opened.
     // A phone without a cover screen always shows its one panel.
     let kept = settings::read()?;
+    // MIX Fold 3 / foldable customisation: when no saved preference exists,
+    // start on the cover (outer) screen. A saved "inner" still opens the
+    // inner panel, so the in-recovery toggle and /metadata/skyward/settings.json
+    // keep working as before. Non-foldable devices are unaffected.
     let mut shut = cfg.display.folded.is_some()
-        && matches!(
+        && !matches!(
             &kept,
-            skyward_ui::settings::Kept::Settings(s) if s.screen == "cover"
+            skyward_ui::settings::Kept::Settings(s) if s.screen == "inner"
         );
     let initial = face_of(cfg, shut);
     let (mut surface, mut backlight, w, h) = open_face(&initial)?;
@@ -1418,6 +1422,11 @@ pub fn run(
     app.state.has_cover = cfg.display.folded.is_some();
     if !app.state.has_cover {
         app.state.cover = false;
+    } else {
+        // Keep the UI state on the same panel that was just opened, otherwise
+        // the first loop iteration sees want != shut and switches straight to
+        // the inner panel on a clean boot.
+        app.state.cover = shut;
     }
     let mut keeper = Keeper::new(&kept);
     skyward_sys::kmsg(&format!(
