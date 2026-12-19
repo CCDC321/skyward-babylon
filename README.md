@@ -1,5 +1,8 @@
 # Skyward for Xiaomi MIX Fold 3 (babylon)
 
+> 2026-12-20：配套 MIX Fold 3 系统侧 V61E / CoCo r3 MGLRU / GPU 曲线移植验证记录见 [Sailboat_kernel_5.15 release](https://github.com/CCDC321/Sailboat_kernel_5.15/releases/tag/coco-5.15.227-r3-mglru-20261219) 与 [验证文档](https://github.com/CCDC321/Sailboat_kernel_5.15/blob/main/docs/v61e_babylon_verification_20261220.md)。
+
+
 [中文](#中文) | [English](#english)
 
 ## 中文
