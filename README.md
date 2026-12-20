@@ -39,7 +39,7 @@ setprop ctl.restart recovery
 ### 上游同步状态（2026-12-20）
 
 - 当前分支基线仍为 `955a34a`（基于 `zfgysyuef/skyward` 的 babylon 移植），并已移植 `kirklin/skyward` 的 `37ef67e` 触摸唤醒修复；外屏默认、旧配置迁移、重启后触摸唤醒已通过代码审查、单元测试与镜像重新构建，真机上的触摸滑动、内外屏切换与折叠开合复测尚未完成，不能视为实机已通过。
-- 检查了 `kirklin/skyward` 最新 `main` `99785c2`（v0.6.1）：与共同祖先 `ff1668f` 相比领先 81 个提交，是不含 babylon 的上游主线，且自 v0.5.0 起许可证改为 AGPL-3.0-or-later；直接合并会引入上万文件改动，当前本地构建与真机验证尚未完成，因此本轮**没有强行合并**，先保持可用基线。
+- 检查并按临时分支实际演练合并了 `kirklin/skyward` 最新 `main` `99785c2`（v0.6.1）：与共同祖先 `ff1668f` 相比领先 81 个提交，是不含 babylon 的上游主线，且自 v0.5.0 起许可证改为 AGPL-3.0-or-later。`git merge --no-commit --no-ff kirklin/main` 演练结果：**32 个冲突文件、14,641 个文件变化（+359,739 / -1,458 行），且 `crates/skyward-ui/src/app.rs` 在上游被删除而在本分支被修改**；因此无法直接合并，已在演练后回滚并保持可用基线。下一步若追上游，应在 v0.6.1 新树上重新移植 babylon 设备配置、外屏默认与 root ADB，并补真机验证。
 - 已按上游 `.github/ISSUE_TEMPLATE/device_support.yml` 准备 MIX Fold 3 机型支持 issue（中英双语）；如上游愿意接收，再基于 v0.6.1 新基线重做 babylon 设备配置、外屏默认与 root ADB 移植并重测。
 - `zfgysyuef/skyward` 的 `main` 仍停在 `36aa3d1`（即本分支 babylon 移植的父提交），本分支在其上整理外屏默认、触摸唤醒与文档修正等自有提交，可整理为上游 PR。
 
@@ -69,7 +69,7 @@ Use the same JSON edit shown in the Chinese section: change `"screen"` to `"inne
 ### Upstream status (2026-12-20)
 
 - This branch is based on `955a34a` (the babylon port from `zfgysyuef/skyward`) and now also carries the `37ef67e` touchscreen wake fix from `kirklin/skyward`. Cover-screen default, legacy-setting migration and the restart wake path have passed code review, unit tests and a rebuilt image; touch gestures, inner/cover switching and fold/unfold retest on hardware are still pending and must not be reported as device-verified.
-- `kirklin/skyward` `main` is now `99785c2` (v0.6.1): 81 commits ahead of the common ancestor `ff1668f`, without babylon support, and relicensed to AGPL-3.0-or-later since v0.5.0. Merging it would pull in tens of thousands of file changes while the current local image build and on-device validation are unfinished, so this round **does not force a rebase** and keeps the working baseline.
+- `kirklin/skyward` `main` is now `99785c2` (v0.6.1): 81 commits ahead of the common ancestor `ff1668f`, without babylon support, and relicensed to AGPL-3.0-or-later since v0.5.0. A real merge rehearsal on a temporary branch (`git merge --no-commit --no-ff kirklin/main`) produced **32 conflicted files and 14,641 changed files (+359,739 / -1,458 lines)**, with `crates/skyward-ui/src/app.rs` deleted upstream but modified here. The rehearsal was aborted and the working baseline kept; following upstream requires re-porting babylon device config, cover-screen default and root ADB onto v0.6.1 with fresh on-device validation.
 - A bilingual MIX Fold 3 device-support issue draft following `.github/ISSUE_TEMPLATE/device_support.yml` has been prepared. If upstream accepts it, the next step is to port babylon config, cover-screen default and root ADB onto v0.6.1 and test again.
 - `zfgysyuef/skyward` `main` is still `36aa3d1` (the parent of our babylon port); this branch carries our cover-default, touchscreen-wake and documentation commits on top of it and can be submitted as a clean PR.
 
