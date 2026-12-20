@@ -36,13 +36,20 @@ setprop ctl.restart recovery
 
 > 如果之前已经用旧版 Skyward 启动过，`/metadata/skyward/settings.json` 可能保存了旧默认值 `"screen": "inner"`，删除该文件或改成 `"cover"` 后重启 recovery 即可恢复外屏默认。
 
+### 上游同步状态（2026-12-20）
+
+- 当前分支基线仍为 `955a34a`（基于 `zfgysyuef/skyward` 的 babylon 移植，2026-12-19 已在 30c9 上验证外屏默认与双屏切换相关代码）。
+- 检查了 `kirklin/skyward` 最新 `main` `99785c2`（v0.6.1）：与共同祖先 `ff1668f` 相比领先 81 个提交，是不含 babylon 的上游主线，且自 v0.5.0 起许可证改为 AGPL-3.0-or-later；直接合并会引入上万文件改动，当前本地构建与真机验证尚未完成，因此本轮**没有强行合并**，先保持可用基线。
+- 已按上游 `.github/ISSUE_TEMPLATE/device_support.yml` 准备 MIX Fold 3 机型支持 issue（中英双语）；如上游愿意接收，再基于 v0.6.1 新基线重做 babylon 设备配置、外屏默认与 root ADB 移植并重测。
+- `zfgysyuef/skyward` 的 `main` 仍停在 `36aa3d1`（即本分支 babylon 移植的父提交），本分支相对它多 4 个提交（外屏默认/文档/clippy/OTA 镜像），可整理为上游 PR。
+
 ### 注意
 
 - 本项目仅供个人学习、备份与玩机交流，刷机有风险，请先确认自己机型和分区，并自行备份。
 - 本项目不是小米官方 Recovery，也不是 TWRP；部分功能与上游 Skyward 保持一致。
 - 欢迎提交 Issue / Pull Request，一起完善 MIX Fold 3 的显示、触摸、解密与外设适配。
 
-上游说明与完整功能文档见 [README.upstream.md](README.upstream.md)，许可证沿用上游 GPL-3.0-or-later。
+上游说明与完整功能文档见 [README.upstream.md](README.upstream.md)。本 fork 基于 v0.2.0 时代代码，`LICENSE` 为 GPL-3.0；注意 `kirklin/skyward` 自 v0.5.0 起已改为 AGPL-3.0-or-later，若后续向上游 rebase 必须按 AGPL 处理。
 
 ## English
 
@@ -59,10 +66,17 @@ This is a custom branch of **Skyward Recovery** for **Xiaomi MIX Fold 3 (codenam
 
 Use the same JSON edit shown in the Chinese section: change `"screen"` to `"inner"` or `"cover"` in `/metadata/skyward/settings.json`, then `setprop ctl.restart recovery`. If an old Skyward version already wrote `"screen": "inner"`, delete the file or change it to `"cover"` to get the new default.
 
+### Upstream status (2026-12-20)
+
+- This branch is still based on `955a34a` (the babylon port from `zfgysyuef/skyward`, whose cover-screen-default and dual-panel switching code was verified on device 30c9 on 2026-12-19).
+- `kirklin/skyward` `main` is now `99785c2` (v0.6.1): 81 commits ahead of the common ancestor `ff1668f`, without babylon support, and relicensed to AGPL-3.0-or-later since v0.5.0. Merging it would pull in tens of thousands of file changes while the current local image build and on-device validation are unfinished, so this round **does not force a rebase** and keeps the working baseline.
+- A bilingual MIX Fold 3 device-support issue draft following `.github/ISSUE_TEMPLATE/device_support.yml` has been prepared. If upstream accepts it, the next step is to port babylon config, cover-screen default and root ADB onto v0.6.1 and test again.
+- `zfgysyuef/skyward` `main` is still `36aa3d1` (the parent of our babylon port); this branch is 4 commits ahead of it (cover default, docs, clippy, OTA mirror) and can be submitted as a clean PR.
+
 ### Notes
 
 - For personal research, backup and modding only. Flashing carries risk; verify your device and partitions and make your own backups first.
 - This is not an official Xiaomi recovery and not TWRP; feature behaviour follows upstream Skyward.
 - Issues and pull requests are welcome to improve MIX Fold 3 display, touch, decryption and peripheral support.
 
-See [README.upstream.md](README.upstream.md) for the upstream documentation. License: GPL-3.0-or-later, inherited from upstream.
+See [README.upstream.md](README.upstream.md) for the upstream documentation. This fork's `LICENSE` is GPL-3.0 inherited from the v0.2.0-era code; note that `kirklin/skyward` changed to AGPL-3.0-or-later in v0.5.0, so any future rebase onto upstream must follow AGPL.
