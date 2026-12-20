@@ -1371,10 +1371,22 @@ pub fn run(
     let mut shut = cfg.display.folded.is_some()
         && !matches!(
             &kept,
-            skyward_ui::settings::Kept::Settings(s) if s.screen == "inner"
+            skyward_ui::settings::Kept::Settings(s) if !s.opens_cover_on_fold()
         );
     let initial = face_of(cfg, shut);
     let (mut surface, mut backlight, w, h) = open_face(&initial)?;
+    // Upstream 37ef67e: a touch controller that follows the panel wakes as
+    // the panel goes from rest to running. When the recovery service runs
+    // again (for example after `setprop ctl.restart recovery`, which the
+    // screen switch uses), the panel is already on and the controller may
+    // still be at rest, answering no touch configuration. Put the panel to
+    // rest and wake it with a dark frame before opening the touchscreen.
+    if skyward_sys::runs_again() {
+        surface.rest()?;
+        surface.present(&Canvas::new(w, h))?;
+        surface.settle()?;
+        skyward_sys::kmsg("recovery restarted; cycled panel to wake the touch controller")?;
+    }
     eprintln!("display {}", surface.describe());
     let mut inputs = Inputs::open(w, h, cfg.touch.writes.clone(), &initial.touch)?;
     let started = Instant::now();

@@ -28,6 +28,12 @@ fn inner_screen() -> String {
     "inner".to_string()
 }
 
+/// The current meaning of the kept `screen` value. Version 2 marks files
+/// written after foldables started defaulting to the cover panel; files
+/// from older builds may still carry `"inner"` only because that was the
+/// old default, so they are migrated to the cover panel once on a fold.
+pub const SCREEN_VERSION: u8 = 2;
+
 /// The settings as they are kept. A value missing is the one a recovery
 /// starts with, and one this version does not know is left out.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -53,6 +59,9 @@ pub struct Settings {
     pub vibration: f32,
     /// A computer connected over USB is offered internal storage.
     pub file_transfer: bool,
+    /// Schema version of the kept `screen` choice; missing in old files.
+    #[serde(default)]
+    pub screen_version: u8,
     /// Which panel a fold shows: `inner` or `cover`. A phone with one
     /// screen keeps `inner`.
     #[serde(default = "inner_screen")]
@@ -134,6 +143,7 @@ impl Settings {
             vibrate: state.vibrate,
             vibration: state.vibration,
             file_transfer: state.file_transfer,
+            screen_version: SCREEN_VERSION,
             screen: if state.cover { "cover" } else { "inner" }.to_string(),
             install: Install {
                 check_signature: state.check_signature,
@@ -164,6 +174,14 @@ impl Settings {
     /// The settings as their file holds them.
     pub fn text(&self) -> String {
         serde_json::to_string_pretty(self).expect("settings always make JSON") + "\n"
+    }
+
+    /// Whether a fold opens the cover panel given these kept settings.
+    /// A saved `"inner"` from a file older than [`SCREEN_VERSION`] was the
+    /// old default, not a deliberate choice, so those files open the cover
+    /// once; a choice made in the current build is kept across starts.
+    pub fn opens_cover_on_fold(&self) -> bool {
+        self.screen != "inner" || self.screen_version < SCREEN_VERSION
     }
 
     /// The language chosen on the language page.
@@ -415,6 +433,21 @@ mod tests {
         );
         assert!(!state.language_chosen);
         assert!(Settings::read("dark = true").is_err(), "not JSON");
+    }
+
+    #[test]
+    fn an_old_inner_default_migrates_to_the_cover_panel_once() {
+        let old = Settings::read(r#"{ "screen": "inner" }"#).unwrap();
+        assert_eq!(old.screen_version, 0);
+        assert!(old.opens_cover_on_fold());
+        let chosen = Settings::read(&Settings {
+            screen: "inner".into(),
+            ..Settings::default()
+        }.text()).unwrap();
+        assert_eq!(chosen.screen_version, SCREEN_VERSION);
+        assert!(!chosen.opens_cover_on_fold());
+        let cover = Settings::read(r#"{ "screen": "cover" }"#).unwrap();
+        assert!(cover.opens_cover_on_fold());
     }
 
     #[test]
