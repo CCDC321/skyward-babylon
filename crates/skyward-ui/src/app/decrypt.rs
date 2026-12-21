@@ -238,6 +238,19 @@ impl App {
         vec![Effect::OpenData]
     }
 
+    /// Open the data partition as the recovery comes up, without waiting for
+    /// the user to open a page that needs it. A user whose own files have a
+    /// screen lock still has to enter that lock on the decrypt page; for a
+    /// phone with no lock, internal storage and file transfer are available
+    /// as soon as the mount finishes.
+    pub fn auto_open_data(&mut self) -> Vec<Effect> {
+        if matches!(self.state.data, Data::Closed | Data::Failed(_)) {
+            self.open_data()
+        } else {
+            Vec::new()
+        }
+    }
+
     /// Send what was entered at the screen lock of the user whose own
     /// files wait. A code typed is taken as it is sent, so its dots clear
     /// while it is checked; a pattern drawn stays on the grid meanwhile.
@@ -294,6 +307,21 @@ impl App {
     }
 }
 
+
+#[cfg(test)]
+mod auto_open_tests {
+    use super::*;
+    use crate::app::testing::*;
+
+    #[test]
+    fn recovery_start_opens_data_without_waiting_for_a_page() {
+        let mut app = App::new(Screen::Home, W, H, PPD);
+        assert_eq!(app.state.data, Data::Closed);
+        assert_eq!(app.auto_open_data(), vec![Effect::OpenData]);
+        assert_eq!(app.state.data, Data::Opening);
+        assert!(app.auto_open_data().is_empty(), "already opening, not started twice");
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

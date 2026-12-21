@@ -5,6 +5,7 @@ use crate::haptics::Haptics;
 use crate::relabel;
 use crate::input::{monotonic_ms, Event, Inputs};
 use crate::merge;
+use skyward_ui::panel_keys::PanelKeys;
 use crate::partwork;
 use crate::pty;
 use crate::readings::{Reading, Readings};
@@ -1474,6 +1475,8 @@ struct Pages<'a> {
     parked: Option<(KmsSurface, Option<Backlight>, bool)>,
     seen: Option<String>,
     drive_at: Instant,
+    /// Hardware-key sequence that switches between the inner and cover panels.
+    panel_keys: PanelKeys,
 }
 
 impl<'a> Pages<'a> {
@@ -1752,6 +1755,7 @@ impl<'a> Pages<'a> {
             parked: None,
             seen: None,
             drive_at: Instant::now(),
+            panel_keys: PanelKeys::new(cfg.display.folded.is_some()),
         })
     }
 
@@ -1972,6 +1976,15 @@ impl<'a> Pages<'a> {
         self.scanned_at = Instant::now();
         self.app.state.update_server = cfg.update.is_some();
         self.drive_at = Instant::now();
+        // The recovery's own menu opens the data partition as it comes up,
+        // so internal storage, packages and file transfer do not wait for a
+        // tap on an install or decrypt page. A user with a screen lock is
+        // still asked for that lock by the decrypt page.
+        if matches!(self.request.work, Work::Menu) && self.app.state.data == Data::Closed {
+            skyward_sys::kmsg("opening the data partition automatically at recovery start")?;
+            let effects = self.app.auto_open_data();
+            self.carry_out(effects, monotonic_ms())?;
+        }
         Ok(())
     }
 
@@ -1987,6 +2000,7 @@ impl<'a> Pages<'a> {
             let _ = skyward_sys::kmsg(&format!("switching panels failed: {e:#}"));
         }
         let now = monotonic_ms();
+        self.flush_panel_keys(now)?;
         if self.leave_at.is_some_and(|at| now >= at) {
             self.leave_at = None;
             power(self.leave)?;
@@ -2197,7 +2211,12 @@ impl<'a> Pages<'a> {
         let until_due = self.app.deadline(now).map(|d| d.saturating_sub(now) as i32);
         // A resting panel turns off once its rest is over.
         let rest_left = self.rested_at.map(|at| REST.saturating_sub(at.elapsed()).as_millis() as i32);
-        let timeout = if ahead { 0 } else { until_due.into_iter().chain(rest_left).min().map_or(1000, |t| t.clamp(floor, 1000)) };
+        let shortcut_left = self.panel_keys.deadline().map(|d| d.saturating_sub(now) as i32);
+        let timeout = if ahead {
+            0
+        } else {
+            until_due.into_iter().chain(rest_left).chain(shortcut_left).min().map_or(1000, |t| t.clamp(floor, 1000))
+        };
         sleeper.allow(self.may_sleep()?);
         let mut fds = vec![self.inputs.fd(), uevents.fd(), sleeper.fd()];
         if let Some(i) = &self.installer {
@@ -2990,9 +3009,42 @@ impl Pages<'_> {
                     }
                     self.app.touch(t, &self.fonts, at)
                 }
-                Incoming::Input(Event::Key(k, true)) => self.app.key(k, now),
-                Incoming::Input(Event::Key(k, false)) => self.app.key_up(k, now),
+                Incoming::Input(Event::Key(k, down)) => {
+                    self.take_key(k, down, now)?;
+                    Vec::new()
+                }
             };
+            self.carry_out(effects, now)?;
+        }
+        Ok(())
+    }
+
+    /// Pass one key event through the panel-switch shortcut first: a
+    /// complete sequence is consumed and flips the panel, while anything
+    /// else is replayed in its original order.
+    fn take_key(&mut self, k: skyward_ui::app::Key, down: bool, now: u64) -> Result<()> {
+        let (events, toggle) = self.panel_keys.feed(k, down, now);
+        self.deliver_keys(events, now)?;
+        if toggle {
+            let want = self.cfg.display.folded.is_some() && self.app.toggle_panel();
+            skyward_sys::kmsg(&format!("panel shortcut selected the {} screen", if want { "cover" } else { "inner" }))?;
+            if want != self.shut
+                && let Err(e) = self.switch_face(want)
+            {
+                let _ = skyward_sys::kmsg(&format!("panel shortcut switch failed: {e:#}"));
+            }
+        }
+        Ok(())
+    }
+
+    fn flush_panel_keys(&mut self, now: u64) -> Result<()> {
+        let events = self.panel_keys.expire(now);
+        self.deliver_keys(events, now)
+    }
+
+    fn deliver_keys(&mut self, events: Vec<(skyward_ui::app::Key, bool)>, now: u64) -> Result<()> {
+        for (key, down) in events {
+            let effects = if down { self.app.key(key, now) } else { self.app.key_up(key, now) };
             self.carry_out(effects, now)?;
         }
         Ok(())

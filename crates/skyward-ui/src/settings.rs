@@ -440,7 +440,7 @@ mod tests {
 
     #[test]
     fn the_brightness_kept_is_the_light_wherever_the_slider_has_it() {
-        let kept = Settings::read(r#"{ "brightness": 0.1 }"#).unwrap();
+        let kept = Settings::read(r#"{ "brightness": 0.1, "screen_version": 2 }"#).unwrap();
         let mut state = State::default();
         kept.apply(&mut state);
         assert_eq!(state.brightness, 0.1, "a tenth of the panel's normal maximum");

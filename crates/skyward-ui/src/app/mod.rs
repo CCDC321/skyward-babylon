@@ -1967,6 +1967,16 @@ impl App {
         self.refresh();
     }
 
+    /// Switch between the cover and inner panels on a folding phone, as the
+    /// settings page's screen choice does; give the panel now chosen.
+    pub fn toggle_panel(&mut self) -> bool {
+        if self.state.has_cover {
+            self.state.cover = !self.state.cover;
+            self.refresh();
+        }
+        self.state.cover
+    }
+
     /// The page's readings changed (battery, storage): render it again.
     pub fn refresh(&mut self) {
         self.frame = None;

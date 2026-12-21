@@ -11,8 +11,17 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Mutex;
 
-/// Version of this build, shown on the About page.
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Base version of this build, kept for tooling that reads SemVer.
+pub const BASE_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Maintainer and repository identity of this unofficial build.
+pub const BUILD_AUTHOR: &str = "CCDC321 (CoCo)";
+/// Upstream baseline this build is carried on.
+pub const BASELINE: &str = "kirklin v0.6.1 + babylon@36aa3d1";
+/// Build stamp in China Standard Time, `YYYYMMDDHHMM`, baked in by build.rs.
+pub const BUILD_STAMP: &str = env!("SKYWARD_BUILD_STAMP");
+/// Full version shown to users: SemVer build metadata carries maintainer and
+/// build time, so two builds of the same base can never look identical.
+pub const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "+CCDC321.", env!("SKYWARD_BUILD_STAMP"));
 
 const CPU: &str = "/sys/devices/system/cpu";
 const POWER_SUPPLY: &str = "/sys/class/power_supply";

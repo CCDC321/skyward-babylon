@@ -2697,16 +2697,20 @@ pub fn version_line(t: &Theme, f: &Fonts, text: &str) -> Sprite {
 /// How far below the version, in dp, the author's line stands.
 const AUTHOR_BELOW_DP: f32 = 19.0;
 
-/// Who made the recovery, a line under the version in its type.
+/// Who made this build and its baseline, a line under the version.
 pub fn author_line(t: &Theme, f: &Fonts, text: &str) -> Sprite {
-    hero_line(t, f, text, t.m.dp(AUTHOR_BELOW_DP))
+    hero_line_px(t, f, text, t.m.dp(AUTHOR_BELOW_DP), 10.0)
 }
 
 /// A line centred under the About wordmark in the version's type, `below`
 /// the version's place.
 fn hero_line(t: &Theme, f: &Fonts, text: &str, below: f32) -> Sprite {
+    hero_line_px(t, f, text, below, 13.3)
+}
+
+fn hero_line_px(t: &Theme, f: &Fonts, text: &str, below: f32, size_dp: f32) -> Sprite {
     let m = &t.m;
-    let px = m.dp(13.3);
+    let px = m.dp(size_dp);
     let w = Canvas::new(0, 0).text_width(&f.body, text, px);
     let base = m.dp(296.3) + f.body.cap(px) + below;
     let (left, top) = ((m.w as f32 - w) / 2.0 - m.dp(2.0), base - px * 1.2);
